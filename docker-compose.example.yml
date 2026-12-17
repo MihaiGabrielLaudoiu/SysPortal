@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  sysportal:
+    build: .
+    ports:
+      - "3010:3010"
+    environment:
+      - SERVER_IP=192.0.2.10
+      - CONTROL_URL=http://control-api:8766
+      - CONTROL_TOKEN=${CONTROL_TOKEN}
+      - FIREFLY_DB_PASS=${FIREFLY_DB_PASS}
+      - AGENT_LOG_PATH=/app/logs/agent.log
+      - PORTAL_LOG_PATH=/app/logs/portal.log
+    volumes:
+      - ./static:/app/static
+      - /app/logs
+
+  agent:
+    build: .
+    environment:
+      - CONTROL_URL=http://control-api:8766
+      - CONTROL_TOKEN=${CONTROL_TOKEN}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

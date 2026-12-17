@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+*.env
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+# Docker
+.dockerinit
+
+# Screenshots
+docs/screenshots/*.png
+
+# Swagger/OpenAPI
+docs/
+openapi.json
