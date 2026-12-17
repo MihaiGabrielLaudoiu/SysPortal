@@ -35,5 +35,5 @@ def mock_pymysql():
         mock_cursor = MagicMock()
         mock_conn.cursor.return_value = mock_cursor
         mock_cursor.fetchall.return_value = []
-        mock_connect = mock.return_value
+        _mock_connect = mock.return_value
         yield mock
