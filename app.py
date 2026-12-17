@@ -427,7 +427,7 @@ def container_info(name: str):
     c = _container_full(name)
     if not c:
         raise HTTPException(404, "no data")
-    labels = (c.get("Config") or {}).get("Labels") or {}
+    _labels = (c.get("Config") or {}).get("Labels") or {}
     mounts = [
         {"source": m.get("Source"), "dest": m.get("Destination"), "rw": m.get("RW")}
         for m in (c.get("Mounts") or [])
