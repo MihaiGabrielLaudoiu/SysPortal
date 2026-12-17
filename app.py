@@ -7,7 +7,14 @@ if os.path.isdir("/host_proc"):
 SysPortal — Server Control Dashboard
 FastAPI Backend v3.0
 """
-import os, json, subprocess, psutil, time, socket, re, base64
+import os
+import json
+import subprocess
+import psutil
+import time
+import socket
+import re
+import base64
 import pathlib
 import pymysql
 import urllib.request
@@ -21,7 +28,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 app = FastAPI(title="SysPortal")
 
 LOG_AGENT = os.environ.get("AGENT_LOG_PATH", "/app/logs/agent.log")
-LOG_DASH  = os.environ.get("PORTAL_LOG_PATH", "/app/logs/portal.log")
+LOG_DASH = os.environ.get("PORTAL_LOG_PATH", "/app/logs/portal.log")
 # Default SERVER_IP is a documentation placeholder (TEST-NET-1, RFC 5737)
 SERVER_IP = os.environ.get("SERVER_IP", "192.0.2.10")
 
@@ -30,18 +37,21 @@ DOCKER_ENV = dict(os.environ)
 if os.environ.get("DOCKER_PROXY_HOST"):
     DOCKER_ENV["DOCKER_HOST"] = "tcp://" + os.environ["DOCKER_PROXY_HOST"]
 
-CONTROL_URL   = os.environ.get("CONTROL_URL", "http://control-api:8766")
+CONTROL_URL = os.environ.get("CONTROL_URL", "http://control-api:8766")
 CONTROL_TOKEN = os.environ.get("CONTROL_TOKEN", "")
 
 # ──────────────── service catalog ────────────────
+
 
 def _public(host, name, icon, group, container, path="/"):
     return {"name": name, "icon": icon, "group": group, "container": container,
             "url": f"https://{host}{path}", "health": {"type": "url", "url": f"https://{host}{path}"}}
 
+
 def _local(port, name, icon, group, container, url=None):
     return {"name": name, "icon": icon, "group": group, "container": container,
             "url": url or f"http://{SERVER_IP}:{port}", "health": {"type": "tcp", "port": port}}
+
 
 def _loopback(port, name, icon, group, container, cport=None):
     """Published only on 127.0.0.1 of host: checked via server IP.
@@ -50,9 +60,11 @@ def _loopback(port, name, icon, group, container, cport=None):
     return {"name": name, "icon": icon, "group": group, "container": container,
             "url": None, "health": {"type": "tcp", "port": port, "cport": cport or port}}
 
+
 def _container_only(name, icon, group, container):
     return {"name": name, "icon": icon, "group": group, "container": container,
             "url": None, "health": {"type": "container"}}
+
 
 # Example catalog — replace with your own services via environment or config file
 CATALOG = [
@@ -105,10 +117,12 @@ GROUP_LABELS = {
     "infra": "🛡️ Network & Infra",
 }
 
+
 def log(msg):
     line = f"{datetime.now().isoformat()} | {msg}"
     with open(LOG_DASH, "a") as f:
         f.write(line + "\n")
+
 
 def run_cmd(cmd, timeout=15, retries=1):
     # After a full stack reboot, Docker's embedded DNS resolution for container
@@ -124,6 +138,7 @@ def run_cmd(cmd, timeout=15, retries=1):
         except Exception as e:
             return "", str(e), 1
 
+
 def _two_results(fn_a, fn_b):
     with ThreadPoolExecutor(max_workers=2) as pool:
         a = pool.submit(fn_a)
@@ -132,6 +147,7 @@ def _two_results(fn_a, fn_b):
 
 # ──────────────── service health ────────────────
 
+
 def _tcp_check(port, host=None, timeout=1.5):
     host = host or SERVER_IP
     try:
@@ -139,6 +155,7 @@ def _tcp_check(port, host=None, timeout=1.5):
             return True
     except OSError:
         return False
+
 
 def _http_check(url, timeout=4.0):
     try:
@@ -149,6 +166,7 @@ def _http_check(url, timeout=4.0):
         return e.code < 500
     except Exception:
         return False
+
 
 def _check(svc):
     h = svc.get("health", {})
@@ -168,6 +186,7 @@ def _check(svc):
         return _http_check(h["url"])
     return None  # health only by container
 
+
 def _services_payload():
     containers = _containers_by_name()
     with ThreadPoolExecutor(max_workers=16) as pool:
@@ -183,6 +202,7 @@ def _services_payload():
                          "state": c["state"] if c else "missing",
                          "status": c["status"] if c else "not found"})
     return {"services": services, "groups": GROUP_LABELS}
+
 
 def _containers_by_name():
     out, err, code = run_cmd(["docker", "ps", "-a", "--format", "{{json .}}"])
@@ -203,6 +223,7 @@ def _containers_by_name():
                     "state": c.get("State") or ("running" if status.lower().startswith("up") else "exited")}
     return by
 
+
 # Ports that are expected to be open on LAN (excluded from warning)
 LAN_OK_PORTS = {
     53, 3010, 3080, 3131, 7575, 8085, 8200, 8585, 8787, 9696, 25600, 4443,
@@ -212,9 +233,11 @@ LAN_OK_PORTS = {
 
 # ──────────────── API: system ────────────────
 
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "time": datetime.now().isoformat(), "version": "3.0"}
+
 
 def _read_text(path):
     try:
@@ -222,6 +245,7 @@ def _read_text(path):
             return f.read().strip()
     except OSError:
         return None
+
 
 @app.get("/api/metrics")
 def metrics():
@@ -238,7 +262,8 @@ def metrics():
                 if e.current:
                     temp = round(e.current, 1)
                     break
-            if temp: break
+            if temp:
+                break
     except Exception:
         pass
     # Uptime and load from real host (container in own PID namespace)
@@ -272,6 +297,7 @@ def metrics():
         "kmsg": dmesg,
     }
 
+
 def _lan_ports():
     """Ports in LISTEN on host, to warn about services accessible from LAN."""
     ports = set()
@@ -289,6 +315,7 @@ def _lan_ports():
         return None
     return sorted(ports)
 
+
 def _bind_all(local):
     ip = local.split(":")[0].upper()
     if ip in ("00000000", "0100007F"):
@@ -305,6 +332,7 @@ def _bind_all(local):
         return addr == b"\x00" * 16
     return False
 
+
 def _conntrack():
     cur = _read_text("/host_proc/sys/net/netfilter/nf_conntrack_count")
     maxc = _read_text("/host_proc/sys/net/netfilter/nf_conntrack_max")
@@ -313,12 +341,14 @@ def _conntrack():
     except ValueError:
         return None
 
+
 @app.get("/api/network")
 def network():
     c = psutil.net_io_counters()
     return {"bytes_sent": c.bytes_sent, "bytes_recv": c.bytes_recv,
             "packets_sent": c.packets_sent, "packets_recv": c.packets_recv,
             "errin": c.errin, "errout": c.errout}
+
 
 @app.get("/api/processes")
 def processes():
@@ -340,9 +370,11 @@ def processes():
 
 # ──────────────── API: services & alerts ────────────────
 
+
 @app.get("/api/services")
 def services():
     return _services_payload()
+
 
 @app.get("/api/alerts")
 def alerts():
@@ -371,6 +403,7 @@ def alerts():
 
 # ──────────────── API: containers ────────────────
 
+
 def _container_full(name):
     out, err, code = run_cmd(["docker", "inspect", name])
     if code != 0:
@@ -380,6 +413,7 @@ def _container_full(name):
         return data[0] if data else None
     except ValueError:
         return None
+
 
 def _rule_texts(rule):
     """Translate a ufw rule `-j` to readable target/action/source."""
@@ -392,11 +426,13 @@ def _rule_texts(rule):
         to += "/" + proto
     return to, ("ALLOW" if grab("j") == "ACCEPT" else grab("j").upper() or "?"), grab("s") or "any"
 
+
 def _forward_labels(container):
     labels = (container or {}).get("Config", {}).get("Labels") or {}
     project = labels.get("com.docker.compose.project")
     service = labels.get("com.docker.compose.service")
     return {"project": project, "service": service}
+
 
 @app.get("/api/containers")
 def containers():
@@ -414,12 +450,15 @@ def containers():
             continue
     return {"containers": items}
 
+
 def _known_container(name):
     return name in _containers_by_name()
+
 
 def _guard(name):
     if not _known_container(name):
         raise HTTPException(404, f"container {name} not found")
+
 
 @app.get("/api/container/{name}")
 def container_info(name: str):
@@ -427,7 +466,7 @@ def container_info(name: str):
     c = _container_full(name)
     if not c:
         raise HTTPException(404, "no data")
-    
+
     mounts = [
         {"source": m.get("Source"), "dest": m.get("Destination"), "rw": m.get("RW")}
         for m in (c.get("Mounts") or [])
@@ -450,6 +489,7 @@ def container_info(name: str):
         **_forward_labels(c),
     }
 
+
 def _action(name, cmd, timeout=45):
     _guard(name)
     out, err, code = run_cmd(cmd, timeout=timeout)
@@ -458,17 +498,21 @@ def _action(name, cmd, timeout=45):
         return {"status": "ok", "message": f"{name} {cmd[1]}"}
     return JSONResponse({"status": "error", "message": err or "Error"}, 500)
 
+
 @app.post("/api/container/{name}/stop")
 def container_stop(name: str):
     return _action(name, ["docker", "stop", name], 30)
+
 
 @app.post("/api/container/{name}/start")
 def container_start(name: str):
     return _action(name, ["docker", "start", name], 45)
 
+
 @app.post("/api/container/{name}/restart")
 def container_restart(name: str):
     return _action(name, ["docker", "restart", name], 60)
+
 
 @app.post("/api/container/{name}/remove")
 def container_remove(name: str):
@@ -483,6 +527,7 @@ def container_remove(name: str):
         return {"status": "ok", "message": f"{name} removed", **body}
     return JSONResponse({"status": "error", "message": err or "Error"}, 500)
 
+
 @app.get("/api/container/{name}/stats")
 def container_stats(name: str):
     _guard(name)
@@ -494,6 +539,7 @@ def container_stats(name: str):
             pass
     return {"error": err or "no stats"}
 
+
 @app.get("/api/container/{name}/logs")
 def container_logs(name: str, lines: int = 100):
     _guard(name)
@@ -501,10 +547,12 @@ def container_logs(name: str, lines: int = 100):
     text = "\n".join(x for x in (out, err) if x)
     return {"name": name, "logs": text.split("\n") if text else ["(no output)"]}
 
+
 @app.get("/api/container/{name}/logs/stream")
 def container_logs_stream(name: str, lines: int = 100):
     _guard(name)
     return StreamingResponse(_log_generator(name, lines), media_type="text/event-stream")
+
 
 def _log_generator(name, lines):
     cmd = ["docker", "logs", "--follow", "--tail", str(min(max(lines, 1), 2000)), name]
@@ -528,6 +576,7 @@ def _log_generator(name, lines):
 
 # ──────────────── API: system logs ────────────────
 
+
 @app.get("/api/system/logs")
 def system_logs(lines: int = 50):
     """journalctl only exists on host (via SSH if key); if not, clear notice."""
@@ -545,15 +594,17 @@ def system_logs(lines: int = 50):
     out, err, code = run_cmd(cmd, timeout=20)
     return {"logs": (out or err or "no output").split("\n")}
 
+
 @app.get("/api/agent/logs")
 def agent_logs(lines: int = 50):
     try:
         with open(LOG_AGENT) as f:
-            return {"logs": [l.rstrip("\n") for l in f.readlines()[-lines:]]}
+            return {"logs": [line.rstrip("\n") for line in f.readlines()[-lines:]]}
     except FileNotFoundError:
         return {"logs": []}
 
 # ──────────────── API: agents ────────────────
+
 
 def control_get(path, timeout=5):
     req = urllib.request.Request(f"{CONTROL_URL}{path}",
@@ -562,12 +613,14 @@ def control_get(path, timeout=5):
         body = r.read().decode()
         return json.loads(body) if body else {}
 
+
 AGENT_ACTIONS = {
     "status":     {"label": "Status",    "args": []},
     "notify":     {"label": "Notify",    "args": ["text"]},
-    "screenshot": {"label": "Screenshot","args": []},
+    "screenshot": {"label": "Screenshot", "args": []},
     "systemd":    {"label": "Systemd",   "args": ["command"]},
 }
+
 
 @app.get("/api/agents")
 def agents():
@@ -588,6 +641,7 @@ def agents():
         pass
     return {"control_api": {"up": api_ok, "url": CONTROL_URL, "error": api_err},
             "actions": AGENT_ACTIONS, "containers": containers, "pending_job": pending}
+
 
 @app.post("/api/agents/run")
 async def agents_run(request: Request):
@@ -611,6 +665,7 @@ async def agents_run(request: Request):
     log(f"AGENT {kind} | job={job.get('id')}")
     return {"status": "ok", "job": job}
 
+
 @app.get("/api/agents/jobs/{job_id}")
 def agent_job(job_id: str):
     if not job_id.isalnum():
@@ -622,7 +677,9 @@ def agent_job(job_id: str):
 
 # ──────────────── API: backups (Duplicati) ────────────────
 
+
 BACKUP_DIR = os.environ.get("BACKUP_DIR", "/backups/home-user")
+
 
 @app.get("/api/backups")
 def backups():
@@ -660,6 +717,7 @@ def backups():
 
 # ──────────────── API: diagnostics (container/net/tunnel) ────────────────
 
+
 def _port_matcher():
     """Ports published in this container and those seen by portal."""
     me = os.environ.get("SELF_CONTAINER_NAME", "sysportal")
@@ -675,6 +733,7 @@ def _port_matcher():
             pass
     return own
 
+
 def _listening_ports():
     ports = {}
     try:
@@ -688,12 +747,14 @@ def _listening_ports():
         return None
     return ports
 
+
 def _ufw_snapshot():
     try:
         with open(FIREWALL_SNAPSHOT) as f:
             return json.load(f)
     except (OSError, ValueError):
         return None
+
 
 def _docker_context():
     out, err, code = run_cmd(["docker", "context", "ls"], timeout=10)
@@ -703,6 +764,7 @@ def _docker_context():
             if "*" in line:
                 current = line.replace("*", "").split()[0]
     return {"ok": code == 0, "current": current, "error": err or None}
+
 
 def _tunnel_hosts():
     """Hostnames the tunnel will serve per local config (and if on remote hop)."""
@@ -725,6 +787,7 @@ def _tunnel_hosts():
             current = None
     return result
 
+
 def _tunnel_remote():
     """Hostnames the remote tunnel has active (cloudflared logs, latest config)."""
     out, _, code = run_cmd(["docker", "logs", "cloudflared", "--tail", "200"], timeout=10)
@@ -744,6 +807,7 @@ def _tunnel_remote():
     names = [r.get("hostname") for r in last.get("ingress", []) if r.get("hostname")]
     return names, None
 
+
 def _compose_stacks():
     containers = _containers_by_name()
     projects = {}
@@ -758,12 +822,14 @@ def _compose_stacks():
                 projects[proj]["running"] += 1
     return sorted(projects.values(), key=lambda x: x["project"])
 
+
 def _backup_age():
     try:
         mtimes = [e.stat().st_mtime for e in os.scandir(BACKUP_DIR) if e.name.endswith(".dlist.zip.aes")]
     except OSError:
         return None
     return round((time.time() - max(mtimes)) / 3600, 1) if mtimes else None
+
 
 @app.get("/api/system-diagnostics")
 def system_diagnostics():
@@ -805,7 +871,9 @@ def system_diagnostics():
 
 # ──────────────── API: firewall (host snapshot) ────────────────
 
+
 FIREWALL_SNAPSHOT = os.environ.get("FIREWALL_SNAPSHOT_PATH", "/app/data/firewall.json")
+
 
 @app.get("/api/firewall")
 def firewall():
@@ -819,6 +887,7 @@ def firewall():
     return snap
 
 # ──────────────── API: pisos (daily search) ────────────────
+
 
 @app.get("/api/pisos")
 def pisos():
@@ -834,15 +903,16 @@ def pisos():
 # No new imports needed: uses urllib.request / json already imported in app.py.
 # Paste below where other @app.get routes are.
 
-QBIT_URL      = os.environ.get("QBIT_URL", "http://qbittorrent:8085")
-PROWLARR_URL  = os.environ.get("PROWLARR_URL", "http://prowlarr:9696")
-PROWLARR_KEY  = os.environ.get("PROWLARR_KEY", "")
-READARR_URL   = os.environ.get("READARR_URL", "http://readarr:8787")
-READARR_KEY   = os.environ.get("READARR_KEY", "")
-KOMGA_URL     = os.environ.get("KOMGA_URL", "http://komga:25600")
+
+QBIT_URL = os.environ.get("QBIT_URL", "http://qbittorrent:8085")
+PROWLARR_URL = os.environ.get("PROWLARR_URL", "http://prowlarr:9696")
+PROWLARR_KEY = os.environ.get("PROWLARR_KEY", "")
+READARR_URL = os.environ.get("READARR_URL", "http://readarr:8787")
+READARR_KEY = os.environ.get("READARR_KEY", "")
+KOMGA_URL = os.environ.get("KOMGA_URL", "http://komga:25600")
 KOMGA_API_KEY = os.environ.get("KOMGA_API_KEY", "")
-KOMGA_USER    = os.environ.get("KOMGA_USER", "")
-KOMGA_PASS    = os.environ.get("KOMGA_PASS", "")
+KOMGA_USER = os.environ.get("KOMGA_USER", "")
+KOMGA_PASS = os.environ.get("KOMGA_PASS", "")
 
 
 def _media_fetch_json(url, headers=None, timeout=4):
@@ -957,6 +1027,7 @@ def media():
 # _container_full, _two_results.
 #
 # Paste alongside other @app.get(...) routes. Does not replace anything.
+
 
 _SALUD_HEALTH_RE = re.compile(r"\((unhealthy|healthy|health: starting)\)", re.I)
 _SALUD_WT_DISABLE_RE = re.compile(r"not named one of (.+?), using enable label")
@@ -1075,6 +1146,7 @@ def salud():
 # Extra imports needed (add at top of app.py if not already):
 # import base64
 
+
 _ADGUARD_URL = os.environ.get("ADGUARD_URL", "http://adguard:80")
 _ADGUARD_USER = os.environ.get("ADGUARD_USER", "dashboard")
 _ADGUARD_PASS = os.environ.get("ADGUARD_PASS", "")
@@ -1129,6 +1201,7 @@ def dns():
     return _dns_payload()
 
 # ──────────────── Widget: Finance (Firefly III) ────────────────
+
 
 def _firefly_db_conn():
     return pymysql.connect(
@@ -1265,12 +1338,15 @@ def finance():
 
 # ──────────────── static ────────────────
 
+
 app.mount("/static", StaticFiles(directory=str(pathlib.Path(__file__).parent / "static")), name="static")
+
 
 @app.get("/", response_class=HTMLResponse)
 def index():
     with open(str(pathlib.Path(__file__).parent / "static" / "index.html")) as f:
         return f.read()
+
 
 if __name__ == "__main__":
     import uvicorn

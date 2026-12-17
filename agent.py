@@ -5,12 +5,10 @@ Monitors containers, disk, RAM and takes automated actions.
 """
 
 import os
-import sys
 import json
 import subprocess
 import psutil
 import time
-import base64
 from datetime import datetime
 
 LOG_FILE = os.getenv("AGENT_LOG", "/app/logs/agent.log")
@@ -18,11 +16,13 @@ CHECK_INTERVAL = int(os.getenv("AGENT_INTERVAL", "300"))  # 5 minutes
 RESTART_COOLDOWN = 1800  # don't retry same container before 30 min
 _restarted = {}
 
+
 def log(msg: str, level="INFO"):
     line = f"{datetime.now().isoformat()} | {level:5} | {msg}"
     print(line)
     with open(LOG_FILE, "a") as f:
         f.write(line + "\n")
+
 
 def get_containers():
     try:
@@ -39,6 +39,7 @@ def get_containers():
         log(f"Error reading containers: {e}", "ERROR")
         return []
 
+
 def restart_container(name: str) -> bool:
     try:
         subprocess.run(["docker", "restart", name], check=True, timeout=60)
@@ -47,6 +48,7 @@ def restart_container(name: str) -> bool:
     except Exception as e:
         log(f"Failed to restart {name}: {e}", "ERROR")
         return False
+
 
 def check_disk():
     disk = psutil.disk_usage("/")
@@ -58,6 +60,7 @@ def check_disk():
     else:
         log(f"Disk OK: {pct}% used", "INFO")
 
+
 def check_memory():
     mem = psutil.virtual_memory()
     if mem.percent > 90:
@@ -66,6 +69,7 @@ def check_memory():
         log(f"ALERT: RAM at {mem.percent}%", "WARN")
     else:
         log(f"RAM OK: {mem.percent}% used", "INFO")
+
 
 def check_containers():
     containers = get_containers()
@@ -98,6 +102,7 @@ def check_containers():
     if not unhealthy and not down:
         log("All containers OK", "INFO")
 
+
 def notify(text: str) -> None:
     """Notify sysadmin bot (Telegram) via control API."""
     url = os.getenv("CONTROL_URL", "")
@@ -115,6 +120,7 @@ def notify(text: str) -> None:
         urllib.request.urlopen(req, timeout=8).read()
     except Exception as e:
         log(f"Failed to notify: {e}", "WARN")
+
 
 def check_backup():
     """Alert if Duplicati hasn't generated a backup list in 26+ hours."""
@@ -136,6 +142,7 @@ def check_backup():
         notify(f"💾 Duplicati backup overdue: last one {hours:.0f} h ago")
     else:
         log(f"Backup OK: last one {hours:.1f} h ago", "INFO")
+
 
 def cleanup_docker():
     """Clean stopped containers, dangling images, orphan networks"""
@@ -162,6 +169,7 @@ def cleanup_docker():
     except Exception as e:
         log(f"Error in cleanup: {e}", "ERROR")
 
+
 def main():
     log("=" * 50)
     log("Sysadmin Agent started")
@@ -183,6 +191,7 @@ def main():
 
         log(f"Next check in {CHECK_INTERVAL} seconds")
         time.sleep(CHECK_INTERVAL)
+
 
 if __name__ == "__main__":
     main()
