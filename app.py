@@ -8,6 +8,7 @@ SysPortal — Server Control Dashboard
 FastAPI Backend v3.0
 """
 import os, json, subprocess, psutil, time, socket, re, base64
+import pathlib
 import pymysql
 import urllib.request
 import urllib.error
@@ -1264,11 +1265,11 @@ def finance():
 
 # ──────────────── static ────────────────
 
-app.mount("/static", StaticFiles(directory="/app/static"), name="static")
+app.mount("/static", StaticFiles(directory=str(pathlib.Path(__file__).parent / "static")), name="static")
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    with open("/app/static/index.html") as f:
+    with open(str(pathlib.Path(__file__).parent / "static" / "index.html")) as f:
         return f.read()
 
 if __name__ == "__main__":

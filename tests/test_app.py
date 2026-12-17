@@ -21,7 +21,7 @@ class TestAppRoutes:
 
     def test_health_endpoint(self, client):
         """Test health check endpoint."""
-        response = client.get("/health")
+        response = client.get("/api/health")
         assert response.status_code == 200
 
 
@@ -41,7 +41,7 @@ class TestMetrics:
             used=300 * 1024 ** 3,
         )
 
-        response = client.get("/metrics")
+        response = client.get("/api/metrics")
         assert response.status_code == 200
         data = response.json()
         assert "cpu" in data
