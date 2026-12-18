@@ -206,19 +206,6 @@ flowchart TD
 
 ---
 
-## 🖼 Screenshots (real, from production server)
-
-| Dashboard — System metrics | Containers — Live status & controls |
-|:--------------------------:|:-----------------------------------:|
-| ![Dashboard](docs/screenshots/sysportal-dashboard.png) | ![Containers](docs/screenshots/sysportal-dashboard.png) |
-
-| Services — Health checks | Network — Per-interface I/O |
-|:------------------------:|:---------------------------:|
-| ![Services](docs/screenshots/services.png) | ![Network](docs/screenshots/network.png) |
-
-> Captured at 1440×900 from the live server (port 3010). See `docs/screenshots/` for full-size PNGs.
-
----
 
 ## 🐳 Deployment
 
@@ -317,7 +304,7 @@ See [LICENSE](LICENSE) for full text. This license requires that if you run a mo
 
 ## 👤 Contact
 
-Mihai Gabriel Laudoiu — mihai@laudoiu.com
+Mihai Gabriel Laudoiu — github.com/MihaiGabrielLaudoiu
 
 ---
 
