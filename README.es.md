@@ -128,7 +128,7 @@ python3 app.py
 
 | Variable | Default | Descripción |
 |----------|---------|-------------|
-| `SERVER_IP` | `192.168.0.250` | IP/hostname público para URLs de servicios |
+| `SERVER_IP` | `192.0.2.10` | IP/hostname público para URLs de servicios |
 | `DOCKER_PROXY_HOST` | — | `host:puerto` del proxy socket Docker solo-lectura |
 | `CONTROL_URL` | `http://agents-control-api:8766` | Plano de control central de agentes |
 | `CONTROL_TOKEN` | — | Token Bearer para API de control |
@@ -324,7 +324,7 @@ Mihai Gabriel Laudoiu — mihai@laudoiu.com
 ## 📅 Origen
 
 - **Inicio:** Junio 2026
-- **Servidor:** 192.168.0.250 (home lab)
+- **Servidor:** 192.0.2.10 (home lab)
 - **Estado:** Corriendo en producción (50+ contenedores monitorizados)
 
 ---
