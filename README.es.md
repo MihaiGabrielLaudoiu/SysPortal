@@ -210,11 +210,11 @@ flowchart TD
 
 | Dashboard — Métricas sistema | Contenedores — Estado vivo y controles |
 |:--------------------------:|:-----------------------------------:|
-| ![Sistema](docs/screenshots/sistema.png) | ![Contenedores](docs/screenshots/sysportal-dashboard.png) |
+| ![Dashboard](docs/screenshots/sysportal-dashboard.png) | ![Contenedores](docs/screenshots/sysportal-dashboard.png) |
 
 | Servicios — Health checks | Red — I/O por interfaz |
 |:------------------------:|:---------------------------:|
-| ![Servicios](docs/screenshots/services.png) | *(pestaña red en dashboard)* |
+| ![Servicios](docs/screenshots/services.png) | ![Red](docs/screenshots/network.png) |
 
 > Capturadas a 1440×900 desde el servidor real (puerto 3010). Ver `docs/screenshots/` para PNGs a tamaño completo.
 
